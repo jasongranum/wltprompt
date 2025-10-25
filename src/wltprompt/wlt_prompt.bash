@@ -26,7 +26,9 @@ fi
 : "${WLT_COLOR_ERR:=196}"
 : "${WLT_BG_INFO:=238}"
 : "${WLT_BG_PROMPT:=238}"
+: "${WLT_BG_PY:=240}"
 : "${WLT_FG_INFO:=255}"
+: "${WLT_FG_PY:=255}"
 : "${WLT_COLOR_CWD:=255}"
 : "${WLT_CWD_BOLD:=1}"
 
@@ -55,6 +57,13 @@ __wlt_bg_reset() { printf '\[%b\]' "\e[49m"; }   # reset only background
 __wlt_reset_all() { printf '\[%b\]' "\e[0m"; }
 
 # ---- Segments ----
+__wlt_capsule() {
+  local content="$1" bg="${2:-$WLT_BG_INFO}" fg="${3:-$WLT_FG_INFO}"
+  printf "%s%s%s" "$(__wlt_fg "$bg")" "$WLT_ICON_ROUND_LEFT" "$(__wlt_reset_all)"
+  printf "%s %s %s" "$(__wlt_bg "$bg")$(__wlt_fg "$fg")" "$content" "$(__wlt_bg_reset)"
+  printf "%s%s%s" "$(__wlt_fg "$bg")" "$WLT_ICON_ROUND_RIGHT" "$(__wlt_reset_all)"
+}
+
 __wlt_os_icon() {
   local u
   u=$(uname -s 2>/dev/null || printf unknown)
@@ -198,18 +207,13 @@ __wlt_build_prompt() {
 
   left="$seg_os $sep $seg_path"
   [[ -n "$seg_git" ]] && left+=" $sep $seg_git"
-  [[ -n "$seg_py"  ]] && left+=" $sep $seg_py"
 
-  # Compose a two-line prompt with rounded caps on the info bar
+  # Two-line prompt: separate capsules for base and python env
   local top bottom
-  top="$(
-    printf "%s%s%s" "$(__wlt_fg "$WLT_BG_INFO")" "$WLT_ICON_ROUND_LEFT" "$(__wlt_reset_all)"
-  )$(
-    # Open background and keep it for the whole info bar, only resetting bg after content
-    printf "%s %s %s" "$(__wlt_bg "$WLT_BG_INFO")$(__wlt_fg "$WLT_FG_INFO")" "$left" "$(__wlt_bg_reset)"
-  )$(
-    printf "%s%s%s" "$(__wlt_fg "$WLT_BG_INFO")" "$WLT_ICON_ROUND_RIGHT" "$(__wlt_reset_all)"
-  )"
+  top="$(__wlt_capsule "$left")"
+  if [[ -n "$seg_py" ]]; then
+    top+=" $(__wlt_capsule "$seg_py" "$WLT_BG_PY" "$WLT_FG_PY")"
+  fi
 
   bottom=" $(__wlt_status_symbol "$last_status") "
 

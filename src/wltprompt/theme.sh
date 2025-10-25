@@ -15,7 +15,9 @@
 : "${WLT_COLOR_ERR:=196}"
 : "${WLT_BG_INFO:=238}"
 : "${WLT_BG_PROMPT:=238}"
+: "${WLT_BG_PY:=240}"
 : "${WLT_FG_INFO:=255}"
+: "${WLT_FG_PY:=255}"
 : "${WLT_COLOR_CWD:=255}"
 : "${WLT_CWD_BOLD:=1}"
 
@@ -33,4 +35,3 @@
 : "${WLT_ICON_PROMPT:=❯}"
 : "${WLT_ICON_ROUND_LEFT:=}"
 : "${WLT_ICON_ROUND_RIGHT:=}"
-

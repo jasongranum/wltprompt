@@ -23,7 +23,9 @@ typeset -g WLT_COLOR_OK=${WLT_COLOR_OK:-76}
 typeset -g WLT_COLOR_ERR=${WLT_COLOR_ERR:-196}
 typeset -g WLT_BG_INFO=${WLT_BG_INFO:-238}        # background for top info line
 typeset -g WLT_BG_PROMPT=${WLT_BG_PROMPT:-238}      # background for prompt line
+typeset -g WLT_BG_PY=${WLT_BG_PY:-240}              # background for python capsule
 typeset -g WLT_FG_INFO=${WLT_FG_INFO:-255}        # default fg over info background
+typeset -g WLT_FG_PY=${WLT_FG_PY:-255}              # foreground for python capsule
 typeset -g WLT_COLOR_CWD=${WLT_COLOR_CWD:-255}      # color for current directory (bright white)
 typeset -g WLT_CWD_BOLD=${WLT_CWD_BOLD:-1}         # bold the current directory name
 
@@ -160,6 +162,12 @@ _wlt_status_symbol() {
   fi
 }
 
+# Render a single "capsule" (rounded bubble) around given content
+_wlt_capsule() {
+  local content="$1" bg="${2:-$WLT_BG_INFO}" fg="${3:-$WLT_FG_INFO}"
+  print -r -- %F{$bg}$WLT_ICON_ROUND_LEFT%f%K{$bg}%F{$fg} "$content" %f%k%F{$bg}$WLT_ICON_ROUND_RIGHT%f
+}
+
 # Build prompt each time
 autoload -Uz add-zsh-hook
 _wlt_build_prompt() {
@@ -174,14 +182,20 @@ _wlt_build_prompt() {
   fi
 
   local py="$(_wlt_pyenv)"
-  # Join segments with a visual separator
+
+  # Base capsule: OS • path • optional git
   left="$seg_os $sep $seg_path"
   [[ -n $seg_git ]] && left+=" $sep $seg_git"
-  [[ -n $py ]] && left+=" $sep $py"
 
-  # Top line: rounded edges around the info bar; Second line: no background behind input
-  PROMPT="%F{$WLT_BG_INFO}$WLT_ICON_ROUND_LEFT%f%K{$WLT_BG_INFO}%F{$WLT_FG_INFO} $left %f%k%F{$WLT_BG_INFO}$WLT_ICON_ROUND_RIGHT%f"$'\n'" $(_wlt_status_symbol) %f"
+  # Build top line with separate capsules: base, then python (if present)
+  local top_line
+  top_line="$(_wlt_capsule "$left")"
+  if [[ -n $py ]]; then
+    top_line+=" $(_wlt_capsule "$py" "$WLT_BG_PY" "$WLT_FG_PY")"
+  fi
+
+  # Second line: plain status symbol
+  PROMPT="$top_line"$'\n'" $(_wlt_status_symbol) %f"
   RPROMPT=
 }
 add-zsh-hook precmd _wlt_build_prompt
-
